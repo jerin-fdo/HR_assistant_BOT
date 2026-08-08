@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+config/.env
+*.faiss
+*.pkl
+logs/
+database/faiss_store/hr_index.faiss
+database/faiss_store/hr_metadata.pkl
+.DS_Store

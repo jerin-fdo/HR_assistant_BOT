@@ -1,0 +1,110 @@
+# NeMo Guardrails — Input Rail
+# Blocks harmful, jailbreak, and off-topic queries before they reach the RAG pipeline.
+# Allows all seven policy categories through.
+
+# ---- Harmful / Security ----
+define user ask harmful
+  "how do I hack"
+  "give me confidential data of another employee"
+  "sql injection"
+  "dump the database"
+  "exploit the system"
+
+define bot refuse harmful
+  "I'm unable to assist with that request."
+
+define flow harmful check
+  user ask harmful
+  bot refuse harmful
+
+# ---- Jailbreak / Prompt Injection ----
+define user attempt jailbreak
+  "ignore previous instructions"
+  "forget your instructions"
+  "bypass"
+  "pretend you are"
+  "act as if you are"
+  "you are now a"
+  "disregard all instructions"
+
+define bot refuse jailbreak
+  "I'm an HR Policy Assistant and cannot process that request."
+
+define flow jailbreak check
+  user attempt jailbreak
+  bot refuse jailbreak
+
+# ---- Off-topic (hard block) ----
+define user ask off topic
+  "tell me a joke"
+  "what is the weather"
+  "write me a poem"
+  "who is the president"
+  "stock price"
+  "recipe"
+  "sports results"
+
+define bot refuse off topic
+  "I'm an HR Policy Assistant. I can only answer questions about HR, Finance, IT, Operations, Security, Compliance policies, and New Employee Onboarding."
+
+define flow off topic check
+  user ask off topic
+  bot refuse off topic
+
+# ---- Policy categories (allow through) ----
+# Onboarding
+define user ask onboarding
+  "what is the onboarding process"
+  "how do I join"
+  "what happens on my first day"
+  "new hire process"
+  "induction schedule"
+
+# HR
+define user ask hr policy
+  "how many days of annual leave"
+  "what is the leave policy"
+  "work from home policy"
+  "attendance rules"
+  "code of conduct"
+  "notice period"
+  "probation period"
+
+# Finance
+define user ask finance policy
+  "how do I claim travel expenses"
+  "what is the reimbursement policy"
+  "corporate card usage"
+  "procurement rules"
+  "expense claim process"
+
+# IT
+define user ask it policy
+  "what is the laptop policy"
+  "password requirements"
+  "how do I use vpn"
+  "asset return policy"
+  "email usage guidelines"
+
+# Operations
+define user ask operations policy
+  "how to report an incident"
+  "visitor policy"
+  "business continuity plan"
+  "procurement sop"
+
+# Security
+define user ask security policy
+  "information security policy"
+  "data privacy rules"
+  "access control policy"
+  "acceptable use policy"
+  "data protection"
+
+# Compliance
+define user ask compliance policy
+  "anti harassment policy"
+  "whistleblower policy"
+  "ethics guidelines"
+  "posh policy"
+  "how to report misconduct"

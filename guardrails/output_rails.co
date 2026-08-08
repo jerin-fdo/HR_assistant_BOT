@@ -1,0 +1,50 @@
+# NeMo Guardrails — Output Rail
+# Ensures answers are grounded, cite a source, and meet confidence thresholds.
+
+# ---- Citation enforcement ----
+define bot answer without citation
+  "Based on the HR policies"
+  "According to the policy"
+
+define flow ensure citation
+  bot answer without citation
+  bot say "Please note: always refer to the official policy document for authoritative guidance."
+
+# ---- Low confidence fallback ----
+define flow low confidence check
+  $confidence_score < 0.4
+  bot say "I was unable to find a confident answer in the policy documents. Please consult your HR department directly or check the relevant policy document."
+
+# ---- Category mismatch warning ----
+define flow category mismatch
+  $category_mismatch == true
+  bot say "Note: The retrieved sources may be from a different policy category. Please verify with your HR department."
+
+# ---- Per-category answer framing ----
+# Onboarding
+define bot answer onboarding
+  "According to the New Employee Onboarding guidelines"
+
+# HR
+define bot answer hr
+  "According to the HR Policy"
+
+# Finance
+define bot answer finance
+  "According to the Finance Policy"
+
+# IT
+define bot answer it
+  "According to the IT Policy"
+
+# Operations
+define bot answer operations
+  "According to the Operations Policy"
+
+# Security
+define bot answer security
+  "According to the Information Security Policy"
+
+# Compliance
+define bot answer compliance
+  "According to the Compliance Policy"
