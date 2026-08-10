@@ -1,20 +1,27 @@
-# Use an official Python runtime as a parent image
 FROM python:3.11-slim
 
-# Set the working directory in the container
+ENV DEBIAN_FRONTEND=noninteractive
+ENV NAME=HR_assistant_BOT
+
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    gcc \
+    g++ \
+    git \
+    curl \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
-# Copy the current directory contents into the container
-COPY . /app
+COPY requirements.txt .
 
-# Install dependencies
+RUN pip install --upgrade pip setuptools wheel
+
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Make port 80 available to the world outside this container
+COPY . .
+
 EXPOSE 80
 
-# Define environment variable
-ENV NAME HR_assistant_BOT
-
-# Run the app
-CMD ["python", "ui/streamlit_app.py"]
+CMD ["streamlit", "run", "ui/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=80"]
