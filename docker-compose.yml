@@ -1,32 +1,101 @@
-version: '3.8'
-
-services:
-  frontend:
-    build: .
-    ports:
-      - "8501:8501"
-    volumes:
-      - .:/app
-    command: streamlit run ui/streamlit_app.py
-
-  backend:
-    build: .
-    command: python api/main.py
-    volumes:
-      - .:/app
-    ports:
-      - "5000:5000"
-
-  database:
-    image: postgres:13
-    environment:
-      POSTGRES_DB: hr_assistant_db
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
-    ports:
-      - "5432:5432"
-    volumes:
-      - db_data:/var/lib/postgresql/data
+version: "3.9"
 
 volumes:
+  hf_cache:
   db_data:
+  ollama_data:
+
+networks:
+  hr_net:
+    driver: bridge
+
+# Shared build config — both services use the same single Dockerfile
+x-build: &build
+  context: .
+  dockerfile: Dockerfile
+
+# Shared environment — both services need the same config
+x-env: &env
+  DATABASE_URL: sqlite:////app/database/hr_assistant.db
+  OLLAMA_BASE_URL: http://ollama:11434
+  OLLAMA_MODEL: qwen2.5:1.5b
+  EMBEDDING_MODEL: BAAI/bge-base-en-v1.5
+  FAISS_INDEX_PATH: /app/database/faiss_store/hr_index.faiss
+  FAISS_METADATA_PATH: /app/database/faiss_store/hr_metadata.pkl
+  HF_HOME: /hf_cache
+  TRANSFORMERS_CACHE: /hf_cache
+  DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+
+# Shared volume mounts
+x-volumes: &volumes
+  - db_data:/app/database
+  - hf_cache:/hf_cache
+  - ./pdf context:/app/pdf context:ro
+  - ./config/.env:/app/config/.env:ro
+
+services:
+
+  # ── Ollama ─────────────────────────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: hr_ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    networks:
+      - hr_net
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c",
+      "ollama serve & sleep 5 && ollama pull qwen2.5:1.5b && wait"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+  # ── FastAPI ─────────────────────────────────────────────────────────────────
+  api:
+    build: *build
+    container_name: hr_api
+    image: hr-assistant:latest          # built once, reused by ui service
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment: *env
+    volumes: *volumes
+    depends_on:
+      ollama:
+        condition: service_healthy
+    networks:
+      - hr_net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # ── Streamlit ───────────────────────────────────────────────────────────────
+  ui:
+    image: hr-assistant:latest          # reuses the image built by api service
+    container_name: hr_ui
+    command: >
+      streamlit run ui/streamlit_app.py
+      --server.address=0.0.0.0
+      --server.port=8501
+      --server.headless=true
+    ports:
+      - "8501:8501"
+    environment: *env
+    volumes: *volumes
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - hr_net
+    restart: unless-stopped
+
+

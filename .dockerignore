@@ -1,33 +1,56 @@
-# Ignore Python cache files
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-
-# Ignore environment files
-.env
-
-# Ignore local configuration
-.env.local
-
-# Ignore node_modules
-node_modules/
-
-# Ignore build directories
-build/
-dist/
+# ── Python ────────────────────────────────────────────────────────────────
+venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+*.egg-info/
 .eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
 
-# Ignore VCS directories
-.git
+# ── Git ───────────────────────────────────────────────────────────────────
+.git/
 .gitignore
 
-# Ignore Docker files
-Dockerfile
-.dockerignore
+# ── Environment / secrets ─────────────────────────────────────────────────
+config/.env
+.env
+.env.*
 
-# Ignore IDE files
+# ── Runtime data (mounted as volumes at runtime) ──────────────────────────
+database/hr_assistant.db
+database/faiss_store/*.faiss
+database/faiss_store/*.pkl
+database/knowledge_graph/
+database/eval_results/
+logs/
+
+# ── HuggingFace model cache (large, mounted as volume) ────────────────────
+.cache/
+
+# ── DeepEval ──────────────────────────────────────────────────────────────
+.deepeval/
+
+# ── Docker files (not needed inside image) ────────────────────────────────
+Dockerfile
+Dockerfile.api
+Dockerfile.ui
+Dockerfile.ollama
+.dockerignore
+docker-compose.yml
+
+# ── IDE / OS ──────────────────────────────────────────────────────────────
 .vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# ── Tests (not needed in production image) ────────────────────────────────
+tests/
+
 .idea/
 *.sublime-workspace
 *.sublime-project
